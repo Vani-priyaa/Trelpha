@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Results - Trelpha</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<style>
+body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+}
+.container { max-width: 1000px; margin: auto; }
+.card {
+    border-radius: 15px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+    border: none;
+    margin-bottom: 20px;
+}
+.score-card { 
+    text-align: center; 
+    padding: 40px 30px; 
+    background: #fff;
+}
+.score-number { 
+    font-size: 5rem; 
+    font-weight: bold;
+    margin: 20px 0;
+}
+.score-0-40 { color: #dc3545; }
+.score-41-69 { color: #ffc107; }
+.score-70-100 { color: #28a745; }
+.progress { 
+    height: 30px; 
+    margin: 25px 0;
+    border-radius: 15px;
+}
+.content-box {
+    background: #f8f9fa;
+    padding: 25px;
+    border-radius: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.6;
+}
+.badge-box {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+}
+.badge-box .badge {
+    font-size: 14px;
+    padding: 10px 15px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="card score-card">
+        <h2 class="mb-3">{{ title }}</h2>
+        <p class="text-muted"><i class="bi bi-globe"></i> Source: <strong>{{ domain }}</strong></p>
+        
+        <div id="score" class="score-number">
+            {{ credibility_score }}%
+        </div>
+        
+        <div class="progress">
+            <div class="progress-bar" id="bar" role="progressbar"></div>
+        </div>
+        
+        <div>
+            <span class="badge bg-primary fs-5 p-3">
+                <i class="bi bi-robot"></i> AI Verdict: {{ ai_result }}
+            </span>
+        </div>
+        
+        <div class="badge-box">
+            {% if newsapi_hits > 0 %}
+            <span class="badge bg-info text-dark">
+                <i class="bi bi-newspaper"></i> NewsAPI Matches: {{ newsapi_hits }}
+            </span>
+            {% endif %}
+            
+            {% if factcheck_hits > 0 %}
+            <span class="badge bg-warning text-dark">
+                <i class="bi bi-exclamation-triangle"></i> Fact Check Flags: {{ factcheck_hits }}
+            </span>
+            {% endif %}
+            
+            {% if is_suspicious %}
+            <span class="badge bg-danger">
+                <i class="bi bi-flag"></i> Suspicious Keywords
+            </span>
+            {% endif %}
+        </div>
+        
+        {% if credibility_score < 40 %}
+        <div class="alert alert-danger mt-3">
+            <h5><i class="bi bi-x-circle"></i> High Risk of Misinformation</h5>
+            <p class="mb-0">This article shows multiple indicators of fake or misleading content.</p>
+        </div>
+        {% elif credibility_score < 70 %}
+        <div class="alert alert-warning mt-3">
+            <h5><i class="bi bi-exclamation-triangle"></i> Questionable Credibility</h5>
+            <p class="mb-0">This article has mixed signals. Verify with trusted sources.</p>
+        </div>
+        {% else %}
+        <div class="alert alert-success mt-3">
+            <h5><i class="bi bi-check-circle"></i> Appears Credible</h5>
+            <p class="mb-0">This article shows positive credibility indicators.</p>
+        </div>
+        {% endif %}
+        
+        <a href="/" class="btn btn-primary btn-lg mt-4">
+            <i class="bi bi-arrow-left"></i> Check Another Article
+        </a>
+    </div>
+    
+    <div class="card p-4">
+        <h4 class="mb-3"><i class="bi bi-file-text"></i> Article Preview</h4>
+        <div class="content-box">{{ text }}</div>
+        
+        <form action="/report" method="post" class="mt-4">
+            <input type="hidden" name="url" value="{{ domain }}">
+            <div class="input-group">
+                <input type="text" name="reason" class="form-control" 
+                       placeholder="Report this article as fake (optional reason)" required>
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-flag"></i> Report as Fake
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const score = Number("{{ credibility_score | default(0) }}");
+const el = document.getElementById("score");
+const bar = document.getElementById("bar");
+
+if (score < 40) {
+    el.classList.add("score-0-40");
+    bar.classList.add("bg-danger");
+} else if (score < 70) {
+    el.classList.add("score-41-69");
+    bar.classList.add("bg-warning");
+} else {
+    el.classList.add("score-70-100");
+    bar.classList.add("bg-success");
+}
+
+setTimeout(() => {
+    bar.style.width = score + "%";
+}, 100);
+</script>
+</body>
+</html>
